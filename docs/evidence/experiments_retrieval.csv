@@ -1,0 +1,9 @@
+config,collection,top_k,page_hit_rate,file_hit_rate,mrr,correct_abstention,wrongly_blocked,avg_latency_ms,p95_latency_ms
+k3_c512_o10,insurance_c512_o10,3,0.84,1.0,0.733,n/a,0/25,1212.8,1719.2
+k5_c512_o10,insurance_c512_o10,5,0.96,1.0,0.761,n/a,0/25,1165.0,1475.1
+k8_c512_o10,insurance_c512_o10,8,0.96,1.0,0.761,n/a,0/25,1013.8,1267.3
+k10_c512_o10,insurance_c512_o10,10,1.0,1.0,0.766,n/a,0/25,1057.1,1489.7
+c128_o10_k5,insurance_c128_o10,5,1.0,1.0,0.757,n/a,0/25,1362.1,1838.3
+c256_o10_k5,insurance_c256_o10,5,0.96,1.0,0.72,n/a,0/25,1281.6,1754.9
+c512_o0_k5,insurance_c512_o0,5,0.96,1.0,0.775,n/a,0/25,1180.2,1572.4
+c512_o20_k5,insurance_c512_o20,5,0.96,1.0,0.781,n/a,0/25,1150.4,1318.2

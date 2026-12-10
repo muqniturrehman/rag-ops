@@ -20,6 +20,7 @@ class QueryRequest(BaseModel):
     question: str
     top_k: int = DEFAULT_TOP_K
     collection: str | None = None
+    retrieve_only: bool = False          # evaluation mode: skip the LLM, return retrieval results only
 
 @app.post("/query")
 def query(req: QueryRequest):
@@ -33,6 +34,10 @@ def query(req: QueryRequest):
         ret = r.json()
         t1 = time.perf_counter()
         STAGE_LAT.labels("embed_retrieve").observe(t1 - t0)
+        if req.retrieve_only:
+            return {"request_id": rid, "abstained": ret["abstain"], "top_score": ret["top_score"],
+                    "retrieved": [{"file_name": c["file_name"], "page": c["page"], "score": c["score"]} for c in ret["chunks"]],
+                    "latency_ms": {"embed_retrieve": round((t1 - t0) * 1000, 1)}}
         gen_ms = 0.0
         if ret["abstain"]:
             answer, citations, abstained = ABSTAIN_MSG, [], True
