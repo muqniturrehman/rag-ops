@@ -2,5 +2,7 @@
 .venv/
 __pycache__/
 *.pyc
+wheels/
 data/inbox/
+data/images/
 eval/results/*.tmp
