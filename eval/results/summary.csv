@@ -1,0 +1,2 @@
+config,faithfulness,answer_relevancy,llm_context_precision_with_reference,context_recall,answer_correctness,avg_latency_s,p95_latency_s,correct_abstention,wrong_abstention
+baseline_c512_o10_k6,0.718,0.848,0.704,0.95,0.601,4.993,10.981,0/0,0/25
