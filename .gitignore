@@ -5,4 +5,4 @@ __pycache__/
 wheels/
 data/inbox/
 data/images/
-eval/results/*.tmp
+eval/results/*.tmpdata/text/
