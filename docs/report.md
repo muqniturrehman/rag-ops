@@ -359,7 +359,15 @@ The largest file (travel_international, 23 pages) takes 30–60 s per collection
 | 4 | 1 / 10 / 25 / 50 / 100 | | | | | |
 
 - The mock LLM (0.4–1.2 s fixed delay) isolates infrastructure performance; results are reported separately from the real LLM.
-- **Real LLM:** **[TO FILL: 1-user, 2-minute Locust run]**. Real-LLM concurrency is capped by Groq's free-tier limits (see `docs/llm-limits.md`): 200,000 tokens per day for `openai/gpt-oss-20b`, plus a per-minute token limit. In testing, three back-to-back queries already triggered `RateLimitError`.
+- **Real LLM (Groq `openai/gpt-oss-20b`), 1 user, 2 minutes:**
+
+| Users | Requests | Failures | Throughput | Avg latency | Median | Max |
+|---|---|---|---|---|---|---|
+| 1 | 9 | 4 (44%) | 0.08 req/s | 10.7 s | 9.6 s | 17.2 s |
+
+![Real-LLM Locust run](evidence/14_real_llm_load_test.png)
+
+  Even one user cannot be served reliably on the free tier. All 4 failures were HTTP 503s returned after generation's bounded retries gave up on Groq `RateLimitError` responses. The system stayed up and returned clean errors, but real-LLM throughput is about 0.08 requests per second. Real-LLM concurrency is capped by Groq's free-tier limits (see `docs/llm-limits.md`): 200,000 tokens per day for `openai/gpt-oss-20b`, plus a per-minute token limit. In testing, three back-to-back queries already triggered `RateLimitError`.
 - **Scaling check:** gateway, retrieval, embedding and generation scaled to 4 replicas each with `docker compose up --scale`; nginx and Prometheus picked up the new replicas automatically.
 
 ---
@@ -460,6 +468,7 @@ python eval/ragas_eval.py <config>                             # Ragas scoring
 | 12_sample_questions.txt | 10 sample questions with answers and citations |
 | 11_eval_collect.png | Baseline run: 25/25 answered, 0 errors |
 | 13_experiments_table.jpg | Raw experiment results |
+| 14_real_llm_load_test.png | Locust run against the real Groq LLM, 1 user |
 | live_grafana_url.jpg, live_grafana_url_2.jpg | Public Grafana URL opened on a phone (mobile data) |
 | experiments_retrieval.csv | Experiment results table |
 

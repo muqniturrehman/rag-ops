@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,/query,HTTPError('503 Server Error: Service Unavailable for url: /query'),4,2026-12-10T18:32:23Z,2026-12-10T18:33:47Z
