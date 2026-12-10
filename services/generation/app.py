@@ -20,18 +20,21 @@ TOKENS = Counter("llm_tokens_total", "Tokens used", ["type"])
 COST = Counter("llm_cost_usd_total", "Estimated LLM cost in USD")
 LLM_ERRORS = Counter("llm_errors_total", "Failed LLM calls after retries", ["error"])
 
-SYSTEM = ("You answer questions about UBL Insurers policy documents. "
-          "Use ONLY the numbered context passages. Cite every fact with its number, like [1] or [2]. "
-          "If the passages do not contain the answer, reply exactly: "
-          "\"I don't have enough information in the policy documents to answer that.\" "
-          "Never use outside knowledge.")
+SYSTEM = ("You answer questions about UBL Insurers policy documents using ONLY the numbered context passages.\n"
+          "- If any passage contains information relevant to the question, answer with what the passages say, "
+          "even if it is only part of the answer, and say briefly what the passages do not cover.\n"
+          "- Cite every fact with its passage number in square brackets, like [1] or [2]. "
+          "Every answer must contain at least one citation.\n"
+          "- Only if NONE of the passages is relevant, reply exactly: "
+          "\"I don't have enough information in the policy documents to answer that.\"\n"
+          "- Never use outside knowledge. Answer in at most 5 sentences.")
 
 class GenerateRequest(BaseModel):
     query: str
     chunks: list[dict]
 
 @retry(retry=retry_if_exception_type((APIConnectionError, APITimeoutError, RateLimitError, InternalServerError)),
-       stop=stop_after_attempt(3), wait=wait_exponential(min=1, max=8), reraise=True)
+       stop=stop_after_attempt(5), wait=wait_exponential(min=2, max=30), reraise=True)
 def call_llm(messages):
     return client.chat.completions.create(model=MODEL, messages=messages,
                                           temperature=0.1, max_tokens=2048,
@@ -52,13 +55,13 @@ def generate(req: GenerateRequest):
         log.error("llm call failed", extra={"error": type(e).__name__})
         raise HTTPException(503, "The answer service is temporarily unavailable. Please try again.")
     LLM_LAT.observe(time.perf_counter() - start)
-    answer = resp.choices[0].message.content
+    answer = resp.choices[0].message.content or ""
     t_in, t_out = resp.usage.prompt_tokens, resp.usage.completion_tokens
     TOKENS.labels("input").inc(t_in)
     TOKENS.labels("output").inc(t_out)
     cost = t_in * PRICE_IN / 1e6 + t_out * PRICE_OUT / 1e6
     COST.inc(cost)
-    cited = sorted({int(n) for n in re.findall(r"\[(\d+)\]", answer) if 0 < int(n) <= len(req.chunks)})
+    cited = sorted({int(n) for n in re.findall(r"[\[【](\d+)[\]】]", answer) if 0 < int(n) <= len(req.chunks)})
     citations = [{"ref": n, "file_name": req.chunks[n - 1]["file_name"],
                   "page": req.chunks[n - 1]["page"], "section": req.chunks[n - 1]["section"]} for n in cited]
     return {"answer": answer, "citations": citations, "tokens_in": t_in,
