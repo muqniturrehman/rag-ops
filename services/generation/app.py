@@ -52,7 +52,7 @@ def generate(req: GenerateRequest):
         resp = call_llm(messages)
     except Exception as e:
         LLM_ERRORS.labels(type(e).__name__).inc()
-        log.error("llm call failed", extra={"error": type(e).__name__})
+        log.error("llm call failed", extra={"error": type(e).__name__, "detail": str(e)[:400]})
         raise HTTPException(503, "The answer service is temporarily unavailable. Please try again.")
     LLM_LAT.observe(time.perf_counter() - start)
     answer = resp.choices[0].message.content or ""
