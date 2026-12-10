@@ -1,4 +1,4 @@
-import json, os, time, uuid
+﻿import json, os, time, uuid
 import httpx, redis
 from prometheus_client import Counter, Histogram, start_http_server
 from qdrant_client import QdrantClient, models
@@ -17,7 +17,7 @@ DOC_TIME = Histogram("ingest_document_seconds", "Time to index one document")
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(min=1, max=8), reraise=True)
 def embed(texts, rid):
     resp = httpx.post("http://embedding:8000/embed", json={"texts": texts, "is_query": False},
-                      headers={"X-Request-ID": rid}, timeout=120)
+                      headers={"X-Request-ID": rid}, timeout=600)
     resp.raise_for_status()
     return resp.json()["vectors"]
 
@@ -32,8 +32,8 @@ def process(job, rid):
         return 0
     policy_type = job["file_name"].split("_")[0].lower()
     chunks = chunk_blocks(parse_pdf(job["path"]), job["size"], job["overlap"])
-    for i in range(0, len(chunks), 32):
-        batch = chunks[i:i + 32]
+    for i in range(0, len(chunks), 4):
+        batch = chunks[i:i + 4]
         vectors = embed([c["text"] for c in batch], rid)
         points = [models.PointStruct(
             id=str(uuid.uuid5(uuid.NAMESPACE_URL, f"{job['doc_id']}:{c['chunk_index']}")),
