@@ -1,3 +1,4 @@
+import time
 import httpx
 
 QUESTIONS = [
@@ -14,8 +15,14 @@ QUESTIONS = [
 ]
 
 for q in QUESTIONS:
-    r = httpx.post("http://localhost:8080/query", json={"question": q}, timeout=90).json()
-    top = r["retrieved"][0]["score"] if r["retrieved"] else None
-    print(f"\nQ: {q}\n  abstained={r['abstained']}  top_score={top}  total_ms={r['latency_ms']['total']}  id={r['request_id']}")
-    print("  " + r["answer"][:300].replace("\n", " "))
-    print("  citations:", r["citations"])
+    resp = httpx.post("http://localhost:8080/query", json={"question": q}, timeout=120)
+    r = resp.json()
+    print(f"\nQ: {q}")
+    if resp.status_code != 200:
+        print(f"  ERROR {resp.status_code}: {r}")
+    else:
+        top = r["retrieved"][0]["score"] if r["retrieved"] else None
+        print(f"  abstained={r['abstained']}  top_score={top}  total_ms={r['latency_ms']['total']}  id={r['request_id']}")
+        print("  " + r["answer"][:300].replace("\n", " "))
+        print("  citations:", r["citations"])
+    time.sleep(8)          # stay under Groq's free-tier tokens-per-minute limit
