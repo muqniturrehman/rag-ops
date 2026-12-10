@@ -6,3 +6,4 @@ wheels/
 data/inbox/
 data/images/
 eval/results/*.tmpdata/text/
+data/text/
