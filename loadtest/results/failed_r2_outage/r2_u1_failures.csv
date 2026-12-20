@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,/query,"ConnectionRefusedError(10061, '[WinError 10061] No connection could be made because the target machine actively refused it.')",22,2026-12-20T14:27:21Z,2026-12-20T14:29:18Z
