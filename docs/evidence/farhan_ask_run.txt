@@ -1,0 +1,97 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261216194434
+Username: FARHAN\syedf
+RunAs User: FARHAN\syedf
+Configuration Name: 
+Machine: FARHAN (Microsoft Windows NT 10.0.19045.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+Process ID: 5956
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is docs\evidence\farhan_ask_run.txt
+
+Q: What risks are covered under the motor insurance policy?
+  ERROR 503: {'detail': 'Service temporarily unavailable. Please retry.'}
+
+Q: What are the major exclusions under the home insurance policy?
+  ERROR 503: {'detail': 'Service temporarily unavailable. Please retry.'}
+
+Q: Does international travel insurance cover medical emergencies?
+  ERROR 503: {'detail': 'Service temporarily unavailable. Please retry.'}
+
+Q: What documents are required to submit a motor insurance claim?
+  abstained=True  top_score=0.7325  total_ms=11210.2  id=dba4f779e7752035e2284c7b5a9e232f
+  I don't have enough information in the policy documents to answer that.
+  citations: []
+
+Q: Does motor insurance cover damage caused by flooding?
+  abstained=False  top_score=0.7293  total_ms=1656.4  id=d8d9a6c0bdac3ab738eef9cfa85725ce
+  Yes. The motor policy lists flood as one of the perils covered under Section 1 – Loss or Damage, specifically in claus
+e (f) “flood, hail, wind, hurricane, cyclone, tornado, or typhoon” [4]. It does not cover consequential loss or damage,
+but the direct damage from flooding is indemnified.
+  citations: [{'ref': 4, 'file_name': 'motor_private_car.pdf', 'page': 1, 'section': 'Limit E D'}]
+
+Q: What is the difference between domestic and international travel insurance coverage?
+  abstained=False  top_score=0.6554  total_ms=3576.0  id=d5c01a0c0fe4f0212deb3448788a305e
+  Domestic travel insurance (as described in the domestic policy documents) covers trips that start and end within the i
+nsured’s usual city of residence, with a maximum covered trip duration of 7 days [3]. It includes specific coverages suc
+h as loss of checked‑in baggage, with a secondary insurer role
+  citations: [{'ref': 1, 'file_name': 'travel_international.pdf', 'page': 6, 'section': 'General'}, {'ref': 3, 'file_nam
+e': 'travel_domestic.pdf', 'page': 1, 'section': 'General'}, {'ref': 4, 'file_name': 'travel_international.pdf', 'page':
+ 1, 'section': 'General'}, {'ref': 5, 'file_name': 'travel_domestic.pdf', 'page': 8, 'section': 'General'}]
+
+Q: Under what circumstances can an insurance claim be rejected?
+  abstained=False  top_score=0.6992  total_ms=3715.1  id=fbb95f6e43bdad5d27daf293d6400eea
+  An insurance claim may be rejected if it is found to be fraudulent, if a false statement or declaration is made, or if
+ fraudulent means or devices are used to obtain a benefit under the policy. In such cases, the claim is deemed rejected
+and, unless the insured initiates court action or arbitration
+  citations: [{'ref': 3, 'file_name': 'travel_domestic.pdf', 'page': 11, 'section': 'General'}]
+
+Q: Does home insurance cover theft? What conditions apply?
+  abstained=False  top_score=0.6953  total_ms=3921.2  id=8db4fa27d002bdae457c13ac84f9c610
+  Yes. The Burglary and House‑Breaking endorsement in the home‑householder policy states that the insurer will pay for l
+oss or damage caused by theft that occurs through actual forcible and violent entry, or by any person other than employe
+es, and that the loss is covered up to the market value at the
+  citations: [{'ref': 1, 'file_name': 'home_householder.pdf', 'page': 12, 'section': 'Burglary And House Breaking Endors
+ement'}]
+
+Q: Does travel insurance cover damage to a spacecraft?
+  abstained=True  top_score=0.6828  total_ms=7162.8  id=e4a8a9ddc9a3d0a40eddc0dbbeb9866b
+  I don't have enough information in the policy documents to answer that.
+  citations: []
+
+Q: What is the price of Bitcoin today?
+  abstained=True  top_score=0.4296  total_ms=2376.7  id=21996d7ed5636367a7b0e1a949a39649
+  I don't have enough information in the policy documents to answer that.
+  citations: []
+NAME                         CPU %     MEM USAGE / LIMIT
+rag-ops-generation-1         0.37%     61.77MiB / 512MiB
+rag-ops-generation-2         0.42%     61.11MiB / 512MiB
+rag-ops-nginx-1              0.00%     3.164MiB / 4.805GiB
+rag-ops-gateway-1            0.79%     43.93MiB / 512MiB
+rag-ops-retrieval-1          2.25%     113.3MiB / 512MiB
+rag-ops-loki-1               6.05%     152MiB / 4.805GiB
+rag-ops-prometheus-1         5.76%     133.3MiB / 4.805GiB
+rag-ops-grafana-1            8.74%     681MiB / 4.805GiB
+rag-ops-promtail-1           3.17%     79.55MiB / 4.805GiB
+rag-ops-cadvisor-1           10.62%    41.84MiB / 4.805GiB
+rag-ops-ingestion-worker-2   0.45%     142MiB / 4.805GiB
+rag-ops-ingestion-worker-1   0.04%     138.2MiB / 4.805GiB
+rag-ops-ingestion-api-1      0.48%     43.05MiB / 4.805GiB
+rag-ops-embedding-1          0.58%     1.036GiB / 2GiB
+rag-ops-qdrant-3-1           5.03%     20.2MiB / 4.805GiB
+rag-ops-qdrant-2-1           3.78%     37.27MiB / 4.805GiB
+rag-ops-redis-1              3.39%     5.289MiB / 4.805GiB
+rag-ops-qdrant-1-1           5.45%     64.97MiB / 4.805GiB
+**********************
+Windows PowerShell transcript end
+End time: 20261216194800
+**********************
