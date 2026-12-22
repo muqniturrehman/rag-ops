@@ -4,8 +4,9 @@
 **Group:** Muqnit, Farhan
 **Repository:** https://github.com/muqniturrehman/rag-ops
 **Date:** 10 December 2026
+**Updated:** 22 December 2026 (sections 5.2 to 5.4, 8 and 9, the limitations and the evidence listed in Appendix A were completed after the original date)
 
-> Items marked **Not completed** were not finished before the submission deadline. They are reported as such and no figures have been estimated for them.
+> Items marked **Not completed** or **not run** were not done. They are reported as such and no figures have been estimated for them. Results that were produced after 10 December 2026 are dated in the text.
 
 ---
 
@@ -191,9 +192,13 @@ All Python services expose `/metrics` (prometheus-fastapi-instrumentator plus cu
 | GatewayUnavailable | no healthy gateway replica for 30 s | critical |
 | IngestionFailures | any failed document in 5 min | warning |
 
-All 5 rules are loaded and evaluating (`docs/evidence/09_alert_rules.png`). ServiceDown firing test (stopping `qdrant-2`): **not completed** before the deadline. What was observed instead: while the gateway was not yet deployed, Prometheus reported `GatewayUnavailable` as `firing`, and it returned to `inactive` after the gateway started (checked through the Prometheus rules API; no screenshot was saved).
+All 5 rules are loaded and evaluating (`docs/evidence/09_alert_rules.png`). **ServiceDown test (20 December 2026):** `qdrant-2` was stopped; after about one minute Prometheus reported `ServiceDown` as `firing` for `qdrant-2:6333` (`docs/evidence/alert_firing.png`). After the node was started again there were 0 active alerts, the cluster had 3 peers again and the collection still held 110 points (`docs/evidence/alert_cleared.png`). Separately, `GatewayUnavailable` was seen `firing` while no gateway was running and went back to `inactive` after one started (checked through the Prometheus rules API; no screenshot).
 
 ![Alert rules](evidence/09_alert_rules.png)
+
+![ServiceDown firing](evidence/alert_firing.png)
+
+![ServiceDown cleared](evidence/alert_cleared.png)
 
 ### 5.3 Centralised logging
 
@@ -209,11 +214,15 @@ Example (`docs/evidence/10_structured_logs.png`):
 
 ![Structured logs](evidence/10_structured_logs.png)
 
-One request can be traced across gateway → retrieval → embedding → generation in Grafana Explore with `{service=~".+"} |= "<request_id>"`. A Loki trace screenshot for one request was **not completed** before the deadline. The request ID is written by every service (see the log example above), which is what the trace query relies on.
+One request can be traced across gateway → retrieval → embedding → generation in Grafana Explore with `{service=~".+"} |= "<request_id>"`. **Trace of one request:** the question "Does motor insurance cover damage caused by flooding?" (request `d8d9a6c0bdac3ab738eef9cfa85725ce`, `scripts/ask.py` run of 16 December 2026) was searched in Loki with `{service=~".+"} |= "d8d9a6c0bdac3ab738eef9cfa85725ce"`. The query returned 6 log lines: gateway 2, retrieval 2, generation 1 and embedding 1. The logs give 793 ms for the retrieval call, 802 ms for the generation call and 1,676 ms for the whole request at the gateway.
+
+![Loki trace of one request](evidence/loki_trace.png)
 
 ### 5.4 Grafana and live URL
 
-- Dashboard "RAG System": the dashboard build and its export (`infra/grafana/dashboards/rag.json`) were **not completed** before the deadline. Prometheus and Loki are provisioned as Grafana data sources (`infra/grafana/provisioning/datasources/ds.yml`), and the metrics listed in section 5.1 are exposed by the services and scraped by Prometheus.
+- Dashboard "RAG System" (exported as `infra/grafana/dashboards/rag.json`): 7 panels, namely throughput, latency P50/P95/P99, error rate, abstention rate, stage latency P95 (embedding, retrieval, LLM), LLM tokens and LLM cost. Prometheus and Loki are provisioned as Grafana data sources (`infra/grafana/provisioning/datasources/ds.yml`). **Not built:** the CPU and memory per service panels (cAdvisor exposed only raw cgroup paths, with no container or service labels, on the test laptop's Docker Desktop, so per-container figures come from `docker stats` snapshots in `loadtest/results/stats_*.csv`), and the ingestion throughput and Qdrant statistics panels. In dashboards fed by the mock LLM, the token panel shows the mock's fixed token counts, the abstention panel stays at 0% because the mock always answers with a citation, and the cost panel shows $0 because the price settings are 0.0 (free tier).
+
+![RAG System dashboard](evidence/dashboard_full.png)
 - **Live URL:** https://popular-karen-removable-sells.trycloudflare.com (Cloudflare quick tunnel; viewer account `instructor`). Verified from a phone on mobile data (`docs/evidence/live_grafana_url.jpg`). The Loki datasource shows 6.04 MB of logs ingested.
 
 <img src="evidence/live_grafana_url.jpg" alt="Live Grafana URL on a phone" width="280"> <img src="evidence/live_grafana_url_2.jpg" alt="Grafana alerts and Loki on a phone" width="280">
@@ -350,15 +359,43 @@ The largest file (travel_international, 23 pages) takes 30–60 s per collection
 
 ## 8. Load testing and scalability
 
-**Not completed before the deadline.** The mock-LLM load matrix (1, 2 and 4 replicas × 1, 10, 25, 50 and 100 users) was not run, so this report contains no throughput, latency, error-rate or CPU/memory comparison across replica counts, and no comparative graphs. The table below is left unfilled rather than estimated.
+The load matrix used the mock LLM (0.4–1.2 s fixed delay), so it measures the infrastructure only and is reported separately from real end-to-end RAG performance. It was run with Locust (`loadtest/locustfile.py`, `loadtest/run_matrix.ps1`) at 1, 10, 25, 50 and 100 users, 2 minutes per level, on a 4-core, 8 GB laptop with Docker limited to about 4.8 GB. The load matrix was run only for the 1-replica and 2-replica configurations. The 4-replica load test and the 100-user level at 2 replicas were **not run**.
 
-Hardware note: the laptop used for these tests has 8 GB RAM and 4 cores, with Docker limited to about 4.8 GB. With one replica of each service the whole stack used about 2.5 GB, and each embedding replica uses about 1.1 to 1.6 GB, so a 4-replica configuration of every service would not fit in that limit on this machine (estimate from the measured figures).
+Hardware note: with one replica of each service the whole stack used about 2.5 GB, and each embedding replica uses about 1.1 to 1.6 GB, so a 4-replica load test of every service would not fit in that limit on the test laptop (estimate from the measured figures).
 
-| Replicas | Users | Throughput (req/s) | Avg latency | P95 latency | Error % | CPU / memory |
+| Replicas | Users | Requests | Failures | Successful req/s | Avg latency | P95 latency |
 |---|---|---|---|---|---|---|
-| 1 | 1 / 10 / 25 / 50 / 100 | not run | not run | not run | not run | not run |
-| 2 | 1 / 10 / 25 / 50 / 100 | not run | not run | not run | not run | not run |
-| 4 | 1 / 10 / 25 / 50 / 100 | not run | not run | not run | not run | not run |
+| 1 | 1 | 51 | 0 | 0.43 | 899 ms | 1.27 s |
+| 1 | 10 | 489 | 0 | 4.08 | 950 ms | 1.30 s |
+| 1 | 25 | 1,099 | 0 | 9.13 | 1,208 ms | 1.90 s |
+| 1 | 50 | 1,307 | 0 | 10.75 | 3,047 ms | 4.30 s |
+| 1 | 100 | 1,316 | 1 (0.08%) | 10.39 | 7,573 ms | 9.30 s |
+| 2 | 1 | 29 | 0 | 0.26 | 2,385 ms | 10.0 s |
+| 2 | 10 | 145 | 10 (6.9%) | 1.07 | 6,852 ms | 15.0 s |
+| 2 | 25 | 174 | 174 (100%) | 0.00 | 15,519 ms | 16.0 s |
+| 2 | 50 | 306 | 306 (100%) | 0.00 | 17,783 ms | 23.0 s |
+| 2 | 100 | not run | not run | not run | not run | not run |
+| 4 | all | not run | not run | not run | not run | not run |
+
+Source: `loadtest/results/summary.csv` and the `r*_u*_stats.csv` files. For 2 replicas at 25 and 50 users every request failed, so those latencies describe failed requests.
+
+**Findings**
+
+- **1 replica:** no failures up to 50 users. Throughput levelled off at about 10.4 to 10.8 requests per second from 50 users upward, while average latency kept growing (3.0 s at 50 users, 7.6 s at 100), which is what a saturated stack looks like. In a `docker stats` snapshot 60 s into the 50-user run (`stats_r1_u50.csv`), the embedding service used about 176% CPU (about 1.8 of the 4 cores) and retrieval about 54%, while every other service stayed under 20%. At 100 users the stage latency panel shows a P95 of about 4.5 s for embedding, about 1.3 s for the mock LLM and about 0.1 s for the Qdrant search. This is consistent with CPU embedding being the bottleneck, but it was not tested directly.
+- **2 replicas (degraded runs, no scaling benefit):** the second configuration performed worse than the first at every level. At 25 and 50 users every request returned HTTP 503 after about 15 s, which is the gateway's timeout (254 `ReadTimeout` log lines in the surviving gateway replica; the second gateway's log was lost when it was scaled down). In the resource snapshots no service was near its CPU or memory limit (the two embedding replicas used 26 to 58% CPU each). **The cause was not established.** A first attempt at 2 replicas failed completely with connection refused because the infrastructure containers had restarted; its cause was not found either, and its files are kept in `loadtest/results/failed_r2_outage/`.
+- **What this does not show:** it does not show that horizontal scaling does not help in general. It shows that on this single 4-core, 8 GB laptop, doubling every service did not improve the results, and its cause remains open.
+
+![Throughput](graphs/success_rps.png)
+
+![Average latency](graphs/avg_ms.png)
+
+![P95 latency](graphs/p95_ms.png)
+
+![Error rate](graphs/error_pct.png)
+
+Peak of the 1-replica, 100-user run (14:16 to 14:18 UTC on 20 December 2026), mock LLM:
+
+![Dashboard during the 1-replica 100-user run](evidence/load_peak_grafana1.png)
 
 - The mock LLM (0.4–1.2 s fixed delay) isolates infrastructure performance; results are reported separately from the real LLM.
 - **Real LLM (Groq `openai/gpt-oss-20b`), 1 user, 2 minutes:**
@@ -378,19 +415,19 @@ Hardware note: the laptop used for these tests has 8 GB RAM and 4 cores, with Do
 
 | # | Scenario | Expected | Result | Evidence |
 |---|---|---|---|---|
-| 1 | Embedding replica fails | Requests go to the remaining replica | **Not completed** before the deadline | – |
-| 2 | Qdrant node fails | Retrieval continues (replication 2) | **Not completed** before the deadline | – |
-| 3 | LLM API unavailable | Bounded retries, clean error | ✅ Observed during Groq quota exhaustion: 5 retries with backoff, then HTTP 503 "temporarily unavailable"; no crash. Logged `RateLimitError` with Groq's message. The deliberate wrong-URL test was not run. | `fail3_llm_down.txt` |
+| 1 | Embedding replica fails | Requests go to the remaining replica | ✅ Two embedding replicas running; 120 requests (one per second) were sent directly to the retrieval service (no LLM call) and `embedding-2` was stopped 40 s into the loop. 120 of 120 requests succeeded, worst latency 3.10 s, and `embedding-2` had served 47 requests before it was stopped. Tested at low load and only on the retrieval-to-embedding path. | `fail_embedding.png`, `fail_embedding_loop.txt` |
+| 2 | Qdrant node fails | Retrieval continues (replication 2) | ✅ With `qdrant-2` stopped, the same question sent through the gateway returned a cited answer in 1.37 s, and the collection stayed green with 110 points. The first query after a long idle period had returned HTTP 503 (gateway `ReadTimeout`; probably a cold start, not confirmed). After the restart the cluster had 3 peers and the alert cleared. | `alert_firing.png`, `fail_qdrant.png`, `alert_cleared.png` |
+| 3 | LLM API unavailable | Bounded retries, clean error | ✅ Observed during Groq quota exhaustion: 5 retries with backoff, then HTTP 503 "temporarily unavailable"; no crash. Logged `RateLimitError` with Groq's message. The deliberate wrong-URL test was not run. Also observed on the test laptop: a retired model name made Groq return HTTP 404 `model_not_found` and generation returned a clean HTTP 503 after about 1.4 s, and a per-minute token limit (HTTP 429) was handled the same way. | `fail3_llm_down.txt` |
 | 4 | Invalid document | Logged, worker keeps running | ✅ `fake.pdf` → "ingestion failed: Failed to open file"; workers stayed up | `06_invalid_file_test` |
 | 5 | Duplicate document | No re-indexing | ✅ Re-scan returned all 5 files as `duplicate`; point count stayed 110 | `05_duplicate_test.json` |
-| 6 | High concurrent load | Load balancing / backpressure | **Not completed** (depends on the load matrix in section 8) | – |
+| 6 | High concurrent load | Load balancing / backpressure | ✅ at 1 replica, degraded at 2 replicas: at 1 replica there were no failures up to 50 users and 1 HTTP 503 in 1,316 requests at 100 users, with throughput levelling off at about 10.4 req/s. At 2 replicas requests failed with 503 after about 15 s from 25 users upward, and the cause was not found. The 4-replica load test and the 100-user 2-replica run were not done (section 8). | `loadtest/results/`, `load_peak_grafana1.png` |
 | 7 | Relevant context unavailable | Abstain | ✅ Bitcoin abstained at retrieval (0.49); spacecraft abstained via grounding rule | `12_sample_questions.txt` |
 
 **Additional incidents handled during development**
 
 - Qdrant consensus timeout when creating the collection on a freshly formed cluster: the collection was still created; the init script now waits 60 s and is idempotent.
 - Groq model retirement (`NotFoundError`): switched to `openai/gpt-oss-20b` by changing one environment variable.
-- Slow embedding start-up on a 4-core laptop: after recreating the stack, the embedding replica needed longer than the health-check window to load its model, so Compose reported "dependency failed to start" although the container became healthy a few minutes later. A first query sent shortly afterwards returned HTTP 503 (gateway `ReadTimeout` after 15 s, with the traceback in retrieval's embedding call). Direct calls to the embedding service took 0.1 to 0.15 s once it was running. The embedding service should be warmed up before any measurement.
+- Slow embedding start-up on a 4-core laptop: after recreating the stack, the embedding replica needed longer than the health-check window to load its model, so Compose reported "dependency failed to start" although the container became healthy a few minutes later. A first query sent shortly afterwards returned HTTP 503 (gateway `ReadTimeout` after 15 s, with the traceback in retrieval's embedding call). Direct calls to the embedding service took 0.1 to 0.15 s once it was running. The embedding service should be warmed up before any measurement. The same kind of 15-second gateway timeout was seen on the first queries after the stack had been idle on 10, 16 and 20 December. On the test laptop a newly created embedding replica needed about 9 to 12 minutes to become healthy: its model cache showed that the `nomic-embed-text-v1.5` model was downloaded at start-up, because the image itself contains only bge-small. Restarting a replica that already had the model took about one minute.
 - Generation crash-loop caused by a broken edit: health checks marked the replicas unhealthy and the gateway returned 503s instead of hanging.
 
 ---
@@ -411,6 +448,9 @@ Hardware note: the laptop used for these tests has 8 GB RAM and 4 cores, with Do
 - Wrong abstentions remain on questions whose answers are spread over many pages (home exclusions) or absent from the wording (motor claim documents).
 - Single-machine Docker Compose deployment; the public Grafana URL is a temporary quick tunnel.
 - The development network was slow and unstable (15–20 kB/s, DNS drops), which forced the switch from PyTorch to the fastembed embedding stack.
+- **Two configurations.** The dashboard, alert test, Loki trace, load tests and failure tests 1 and 2 (sections 5.2 to 5.4, 8 and 9) were produced on a second laptop. Its embedding service was configured with `nomic-ai/nomic-embed-text-v1.5` (768 dimensions) in `.env`, and its collection holds 768-dimensional vectors, while sections 2 to 4 and 6 to 7 describe the bge-small (384-dimension) configuration. Latency and score figures from the two laptops are therefore not directly comparable.
+- The load tests used the mock LLM, covered only 1 and 2 replicas, and the 2-replica results are degraded for an unestablished reason (section 8).
+- Per-container CPU and memory come from `docker stats` snapshots, not from a dashboard panel, because cAdvisor exposed no per-container labels on the test laptop.
 
 ## 12. Improvements
 
@@ -474,7 +514,14 @@ python eval/ragas_eval.py <config>                             # Ragas scoring
 | 14_real_llm_load_test.png | Locust run against the real Groq LLM, 1 user |
 | live_grafana_url.jpg, live_grafana_url_2.jpg | Public Grafana URL opened on a phone (mobile data) |
 | experiments_retrieval.csv | Experiment results table |
+| alert_firing.png, alert_cleared.png | ServiceDown firing for `qdrant-2` and cleared after restart (20 December) |
+| loki_trace.png | One request traced across the services in Loki |
+| dashboard_full.png | The 7-panel "RAG System" dashboard |
+| load_peak_grafana1.png | Dashboard during the 1-replica, 100-user run (mock LLM) |
+| fail_qdrant.png | Cited answer returned while `qdrant-2` was stopped |
+| fail_embedding.png, fail_embedding_loop.txt | 120-request loop with one embedding replica stopped |
+| `../loadtest/results/`, `graphs/` | Locust CSVs, resource snapshots, summary table and graphs |
 
 ## Appendix B: Use of AI tools
 
-Claude was used to plan the work, explain errors, and draft code, configuration files and part of the evaluation question set. All code was run and tested by the group, and every evaluation reference answer was checked against the cited policy page.
+Claude was used to plan the work, explain errors, and draft code, configuration files and part of the evaluation question set. All code was run and tested by the group, and every evaluation reference answer was checked against the cited policy page. The updates of 22 December 2026 (sections 5.2 to 5.4, 8 and 9) were drafted with Claude's help from the group's own command outputs; the figures come from the saved CSV, log and screenshot files.
